@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesa de RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020817;
+      --bg-2: #031126;
+      --red: #ff1e1e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(255, 30, 30, 0.08), transparent 30%),
+        linear-gradient(180deg, var(--bg-2), var(--bg));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      font-family: 'Creepster', cursive;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      color: var(--red);
+      letter-spacing: 2px;
+      text-shadow:
+        0 0 10px rgba(255, 30, 30, 0.7),
+        0 0 24px rgba(255, 30, 30, 0.4),
+        0 0 40px rgba(255, 30, 30, 0.25);
+    }
+
+    .app {
+      width: min(1300px, 100%);
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.45);
+    }
+
+    .abas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .aba-btn {
+      border: 2px solid var(--red);
+      background: rgba(255, 30, 30, 0.08);
+      color: var(--text);
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 30, 30, 0.08);
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+
+    .aba-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 30, 30, 0.15);
+    }
+
+    .aba-btn.ativa {
+      background: rgba(255, 30, 30, 0.22);
+      box-shadow: 0 0 22px rgba(255, 30, 30, 0.18);
+    }
+
+    .mesa-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(320px, 1fr) 220px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .coluna-jogadores {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .jogador {
+      min-height: 54px;
+      border: 2px solid var(--red);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(255, 30, 30, 0.12), 0 0 16px rgba(255, 30, 30, 0.08);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .jogador:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(255, 30, 30, 0.08);
+      box-shadow: 0 0 20px rgba(255, 30, 30, 0.18);
+    }
+
+    .tabuleiro {
+      min-height: 560px;
+      border: 3px solid var(--red);
+      border-radius: 18px;
+      background:
+        linear-gradient(rgba(255,30,30,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,30,30,0.06) 1px, transparent 1px),
+        rgba(0,0,0,0.18);
+      background-size: 40px 40px, 40px 40px, auto;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 30px rgba(255, 30, 30, 0.08),
+        0 0 24px rgba(255, 30, 30, 0.12);
+    }
+
+    .tabuleiro::before {
+      content: "Área da batalha";
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      z-index: 2;
+    }
+
+    .tabuleiro:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .tabuleiro:fullscreen .tela-cheia-btn {
+      top: 20px;
+      right: 20px;
+    }
+
+    .tabuleiro:fullscreen .carregar-arena {
+      right: 20px;
+      bottom: 20px;
+    }
+
+    .token-personagem {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border: 2px solid var(--red);
+      border-radius: 18px;
+      background-color: rgba(2, 8, 23, 0.92);
+      background-size: contain;
+      background-position: center;
+      background-repeat: no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(255, 30, 30, 0.18);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      z-index: 3;
+      padding: 4px;
+      touch-action: none;
+    }
+
+    .token-personagem.sem-imagem {
+      width: auto;
+      min-width: 110px;
+      height: auto;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background-image: none !important;
+    }
+
+    .token-personagem.selecionado {
+      outline: 3px solid #ffffff;
+      outline-offset: 2px;
+      box-shadow: 0 0 26px rgba(255,255,255,.25), 0 0 20px rgba(255, 30, 30, 0.25);
+    }
+
+    .carregar-arena {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      border: 2px solid var(--red);
+      background: rgba(255, 30, 30, 0.1);
+      color: var(--text);
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      box-shadow: 0 0 16px rgba(255, 30, 30, 0.12);
+      z-index: 4;
+      user-select: none;
+    }
+
+    .carregar-arena:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 30, 30, 0.18);
+      box-shadow: 0 0 22px rgba(255, 30, 30, 0.2);
+    }
+
+    .tela-cheia-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 46px;
+      height: 46px;
+      border: 2px solid var(--red);
+      background: rgba(255, 30, 30, 0.1);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 30, 30, 0.12);
+      z-index: 4;
+    }
+
+    .tela-cheia-btn:hover {
+      background: rgba(255, 30, 30, 0.18);
+    }
+
+    .controles-token {
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .controle-btn {
+      border: 2px solid var(--red);
+      background: rgba(255, 30, 30, 0.1);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 30, 30, 0.12);
+    }
+
+    .controle-btn:hover {
+      background: rgba(255, 30, 30, 0.18);
+    }
+
+    .modo-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 23, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+    }
+
+    .modo-box {
+      width: min(520px, 100%);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(0,0,0,.45);
+    }
+
+    .modo-box h2 {
+      margin: 0 0 12px;
+      color: var(--red);
+      font-size: 1.5rem;
+    }
+
+    .modo-box p {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+
+    .modo-botoes {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .modo-btn {
+      min-width: 140px;
+      border: 2px solid var(--red);
+      background: rgba(255, 30, 30, 0.1);
+      color: var(--text);
+      font-weight: 700;
+      padding: 14px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 30, 30, 0.12);
+    }
+
+    .modo-btn:hover {
+      background: rgba(255, 30, 30, 0.18);
+    }
+
+    body.mobile-mode {
+      padding: 12px;
+    }
+
+    body.mobile-mode .app {
+      width: 100%;
+      padding: 14px;
+      border-radius: 18px;
+    }
+
+    body.mobile-mode .abas {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
+
+    body.mobile-mode .aba-btn {
+      flex: 0 0 auto;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    body.mobile-mode .mesa-layout {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    body.mobile-mode .coluna-jogadores {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    body.mobile-mode .tabuleiro {
+      order: -1;
+      min-height: 68vh;
+    }
+
+    body.mobile-mode .jogador {
+      min-height: 48px;
+      font-size: 0.9rem;
+      padding: 6px;
+    }
+
+    body.mobile-mode .controle-btn {
+      padding: 12px 14px;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 1000px) {
+      .mesa-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .coluna-jogadores {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      }
+
+      .tabuleiro {
+        order: -1;
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="modo-overlay" id="modoOverlay">
+    <div class="modo-box">
+      <h2>Como você vai usar?</h2>
+      <p>Escolhe o modo para adaptar melhor a interface.</p>
+      <div class="modo-botoes">
+        <button class="modo-btn" id="modoComputador">Computador</button>
+        <button class="modo-btn" id="modoCelular">Celular</button>
+      </div>
+    </div>
+  </div>
+
+  <h1>Mesa de RPG</h1>
+
+  <main class="app">
+    <div class="abas">
+      <button class="aba-btn ativa" data-aba="assasino">Assasino</button>
+      <button class="aba-btn" data-aba="psikolera">Psikolera</button>
+      <button class="aba-btn" data-aba="couracas">Couraças</button>
+      <button class="aba-btn" data-aba="vampiros">Vampiros</button>
+      <button class="aba-btn" data-aba="passaros">Passaros</button>
+      <button class="aba-btn" data-aba="transtornados">Transtornados</button>
+      <button class="aba-btn" data-aba="criaturas">Criaturas</button>
+    </div>
+
+    <section class="mesa-layout">
+      <div class="coluna-jogadores" id="colunaEsquerda"></div>
+
+      <div>
+        <section class="tabuleiro" id="tabuleiro">
+          <button class="tela-cheia-btn" id="telaCheiaBtn" title="Tela cheia">⛶</button>
+          <label class="carregar-arena" for="arenaInput">Carregar arena</label>
+          <input id="arenaInput" type="file" accept="image/*" hidden>
+          <input id="inputTokenImagem" type="file" accept="image/*" hidden>
+        </section>
+
+        <div class="controles-token">
+          <button class="controle-btn" id="diminuirToken">-</button>
+          <button class="controle-btn" id="aumentarToken">+</button>
+          <button class="controle-btn" id="editarToken">Editar</button>
+          <button class="controle-btn" id="removerToken">Apagar</button>
+        </div>
+      </div>
+
+      <div class="coluna-jogadores" id="colunaDireita"></div>
+    </section>
+  </main>
+
+  <script>
+    const modoOverlay = document.getElementById('modoOverlay');
+    const modoComputador = document.getElementById('modoComputador');
+    const modoCelular = document.getElementById('modoCelular');
+
+    const arenaInput = document.getElementById('arenaInput');
+    const tabuleiro = document.getElementById('tabuleiro');
+    const inputTokenImagem = document.getElementById('inputTokenImagem');
+    const aumentarToken = document.getElementById('aumentarToken');
+    const diminuirToken = document.getElementById('diminuirToken');
+    const editarToken = document.getElementById('editarToken');
+    const removerToken = document.getElementById('removerToken');
+    const telaCheiaBtn = document.getElementById('telaCheiaBtn');
+    const botoesAba = document.querySelectorAll('.aba-btn');
+    const colunaEsquerda = document.getElementById('colunaEsquerda');
+    const colunaDireita = document.getElementById('colunaDireita');
+
+    let tokenSelecionado = null;
+    let contadorTokens = 0;
+
+    const abas = {
+      assasino: {
+        esquerda: [
+          { nome: 'Aguiar', token: 'Aguiar token 2.jpg' },
+          { nome: 'Dalmo', token: 'Dalmo token 2.jpg' },
+          { nome: 'Jae', token: 'Jae token 2.jpg' }
+        ],
+        direita: [
+          { nome: 'Juan', token: 'Juan token 3.jpg' },
+          { nome: 'Kemi', token: 'Kemi token 2.jpg' },
+          { nome: 'Labirinto', token: 'Labirinto token 2.jpg' }
+        ]
+      },
+      psikolera: {
+        esquerda: [
+          { nome: 'Alê', token: 'Alê 1.png' },
+          { nome: 'Caio', token: 'Caio 1.png' },
+          { nome: 'Caito', token: 'Caito 1.webp' }
+        ],
+        direita: [
+          { nome: 'Cindy', token: 'Cindy 1.png' },
+          { nome: 'Eloy', token: 'Eloy 1.png' },
+          { nome: 'Franco', token: 'Franco 1.webp' }
+        ]
+      },
+      couracas: {
+        esquerda: [
+          { nome: 'Escarlata', token: 'escarlata 1.webp' },
+          { nome: 'Ana', token: 'ana 1.webp' },
+          { nome: 'Argano', token: 'argano 1.webp' }
+        ],
+        direita: [
+          { nome: 'Chispa', token: 'Chispa 1.webp' },
+          { nome: 'Torvo', token: 'Torvo 1.webp' },
+          { nome: 'Miasma', token: 'Miasma 1.webp' }
+        ]
+      },
+      vampiros: {
+        esquerda: [
+          { nome: 'Raziel', token: 'Raziel 1.webp' },
+          { nome: 'Alvira', token: 'Alvira 1.webp' },
+          { nome: 'Zéfero', token: 'Zefero 1.webp' }
+        ],
+        direita: [
+          { nome: 'Velisar', token: 'Velisar 1.webp' },
+          { nome: 'Sabara', token: 'Sabara 1.webp' }
+        ]
+      },
+      passaros: {
+        esquerda: [
+          { nome: 'Pomba', token: 'Pomba 1.webp' },
+          { nome: 'Harpia', token: 'Harpia 1.webp' },
+          { nome: 'Coruja', token: 'Coruja 1.webp' }
+        ],
+        direita: [
+          { nome: 'Corvo', token: 'Corvo 1.webp' },
+          { nome: 'Suellen', token: 'Suellen 1.webp' },
+          { nome: 'Papagaio', token: 'Papagaio 1.webp' }
+        ]
+      },
+      transtornados: {
+        esquerda: [
+          { nome: 'Giovanni', token: 'Giovanni 1.webp' },
+          { nome: 'Tarrafa', token: 'Tarrafa 1.webp' },
+          { nome: 'Mosto', token: 'Mosto 1.webp' }
+        ],
+        direita: [
+          { nome: 'Cleo', token: 'Cleo 1.webp' },
+          { nome: 'Nando', token: 'Nando 1.webp' },
+          { nome: '?????????????', token: 'Cristino 1.webp' }
+        ]
+      },
+      criaturas: {
+        esquerda: [
+          { nome: 'Anulado', token: 'Anulado hexatombe.png' },
+          { nome: 'Arara1', token: 'Arara token 4.jpg' },
+          { nome: 'jaguatirica1', token: 'Jaguatirica token 4.jpg' }
+        ],
+        direita: [
+          { nome: 'Jaguatirica2', token: 'Jaguatirica token 6.jpg' },
+          { nome: 'Arara2', token: 'Arara token 6.jpg' },
+        ]
+      }
+    };
+
+    function aplicarModo(tipo) {
+      if (tipo === 'celular') {
+        document.body.classList.add('mobile-mode');
+      } else {
+        document.body.classList.remove('mobile-mode');
+      }
+      modoOverlay.style.display = 'none';
+    }
+
+    modoComputador.addEventListener('click', () => aplicarModo('computador'));
+    modoCelular.addEventListener('click', () => aplicarModo('celular'));
+
+    function criarBotao(personagem) {
+      const botao = document.createElement('button');
+      botao.className = 'jogador';
+      botao.textContent = personagem.nome;
+      botao.dataset.personagem = personagem.nome;
+      botao.dataset.token = personagem.token;
+      botao.addEventListener('click', () => criarToken(personagem.nome, personagem.token));
+      return botao;
+    }
+
+    function renderizarAba(nomeAba) {
+      const aba = abas[nomeAba];
+      colunaEsquerda.innerHTML = '';
+      colunaDireita.innerHTML = '';
+
+      aba.esquerda.forEach((personagem) => {
+        colunaEsquerda.appendChild(criarBotao(personagem));
+      });
+
+      aba.direita.forEach((personagem) => {
+        colunaDireita.appendChild(criarBotao(personagem));
+      });
+    }
+
+    botoesAba.forEach((botao) => {
+      botao.addEventListener('click', () => {
+        botoesAba.forEach((b) => b.classList.remove('ativa'));
+        botao.classList.add('ativa');
+        renderizarAba(botao.dataset.aba);
+      });
+    });
+
+    arenaInput.addEventListener('change', (event) => {
+      const arquivo = event.target.files[0];
+      if (!arquivo) return;
+
+      const leitor = new FileReader();
+      leitor.onload = (e) => {
+        tabuleiro.style.backgroundImage =
+          `linear-gradient(rgba(255,30,30,0.05) 1px, transparent 1px),
+           linear-gradient(90deg, rgba(255,30,30,0.05) 1px, transparent 1px),
+           url('${e.target.result}')`;
+        tabuleiro.style.backgroundSize = '40px 40px, 40px 40px, cover';
+        tabuleiro.style.backgroundPosition = '0 0, 0 0, center';
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+
+    function criarToken(nome, imagem) {
+      const token = document.createElement('div');
+      token.className = 'token-personagem';
+      token.dataset.nome = nome;
+
+      const posicaoBase = 60 + (contadorTokens * 18);
+      contadorTokens++;
+
+      token.style.left = `${posicaoBase}px`;
+      token.style.top = `${posicaoBase}px`;
+      token.style.width = '110px';
+      token.style.height = '110px';
+
+      if (imagem) {
+        token.style.backgroundImage = `url("${imagem}")`;
+        token.textContent = '';
+        token.title = nome;
+      } else {
+        token.classList.add('sem-imagem');
+        token.textContent = nome;
+        token.title = nome;
+      }
+
+      ativarSelecao(token);
+      ativarArraste(token);
+
+      tabuleiro.appendChild(token);
+      selecionarToken(token);
+    }
+
+    function selecionarToken(token) {
+      document.querySelectorAll('.token-personagem').forEach((t) => {
+        t.classList.remove('selecionado');
+      });
+
+      tokenSelecionado = token;
+
+      if (tokenSelecionado) {
+        tokenSelecionado.classList.add('selecionado');
+      }
+    }
+
+    function ativarSelecao(token) {
+      token.addEventListener('click', (event) => {
+        event.stopPropagation();
+        selecionarToken(token);
+      });
+    }
+
+    tabuleiro.addEventListener('click', (event) => {
+      if (event.target === tabuleiro) {
+        document.querySelectorAll('.token-personagem').forEach((t) => {
+          t.classList.remove('selecionado');
+        });
+        tokenSelecionado = null;
+      }
+    });
+
+    function ativarArraste(token) {
+      let arrastando = false;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      function iniciar(clientX, clientY) {
+        arrastando = true;
+        selecionarToken(token);
+        token.style.cursor = 'grabbing';
+
+        const rect = token.getBoundingClientRect();
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+      }
+
+      function mover(clientX, clientY) {
+        if (!arrastando) return;
+
+        const area = tabuleiro.getBoundingClientRect();
+        let x = clientX - area.left - offsetX;
+        let y = clientY - area.top - offsetY;
+
+        x = Math.max(0, Math.min(x, area.width - token.offsetWidth));
+        y = Math.max(0, Math.min(y, area.height - token.offsetHeight));
+
+        token.style.left = `${x}px`;
+        token.style.top = `${y}px`;
+      }
+
+      function finalizar() {
+        if (!arrastando) return;
+        arrastando = false;
+        token.style.cursor = 'grab';
+      }
+
+      token.addEventListener('mousedown', (event) => {
+        iniciar(event.clientX, event.clientY);
+        event.preventDefault();
+      });
+
+      document.addEventListener('mousemove', (event) => {
+        mover(event.clientX, event.clientY);
+      });
+
+      document.addEventListener('mouseup', finalizar);
+
+      token.addEventListener('touchstart', (event) => {
+        const toque = event.touches[0];
+        if (!toque) return;
+        iniciar(toque.clientX, toque.clientY);
+        event.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchmove', (event) => {
+        const toque = event.touches[0];
+        if (!toque) return;
+        mover(toque.clientX, toque.clientY);
+        if (arrastando) event.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchend', finalizar);
+      document.addEventListener('touchcancel', finalizar);
+    }
+
+    aumentarToken.addEventListener('click', () => {
+      if (!tokenSelecionado) return;
+
+      const larguraAtual = parseInt(tokenSelecionado.style.width) || 110;
+      const alturaAtual = parseInt(tokenSelecionado.style.height) || 110;
+
+      tokenSelecionado.style.width = `${larguraAtual + 10}px`;
+      tokenSelecionado.style.height = `${alturaAtual + 10}px`;
+    });
+
+    diminuirToken.addEventListener('click', () => {
+      if (!tokenSelecionado) return;
+
+      const larguraAtual = parseInt(tokenSelecionado.style.width) || 110;
+      const alturaAtual = parseInt(tokenSelecionado.style.height) || 110;
+
+      tokenSelecionado.style.width = `${Math.max(50, larguraAtual - 10)}px`;
+      tokenSelecionado.style.height = `${Math.max(50, alturaAtual - 10)}px`;
+    });
+
+    editarToken.addEventListener('click', () => {
+      if (!tokenSelecionado) {
+        alert('Seleciona um token primeiro');
+        return;
+      }
+
+      const novoNome = prompt('Novo nome do personagem:', tokenSelecionado.dataset.nome || '');
+
+      if (novoNome !== null && novoNome.trim() !== '') {
+        tokenSelecionado.dataset.nome = novoNome.trim();
+        tokenSelecionado.title = novoNome.trim();
+
+        if (tokenSelecionado.classList.contains('sem-imagem')) {
+          tokenSelecionado.textContent = novoNome.trim();
+        }
+      }
+
+      inputTokenImagem.value = '';
+      inputTokenImagem.click();
+    });
+
+    inputTokenImagem.addEventListener('change', (event) => {
+      const arquivo = event.target.files[0];
+      if (!arquivo || !tokenSelecionado) return;
+
+      const leitor = new FileReader();
+      leitor.onload = (e) => {
+        tokenSelecionado.style.backgroundImage = `url('${e.target.result}')`;
+        tokenSelecionado.classList.remove('sem-imagem');
+        tokenSelecionado.textContent = '';
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+
+    removerToken.addEventListener('click', () => {
+      if (!tokenSelecionado) return;
+
+      tokenSelecionado.remove();
+      tokenSelecionado = null;
+    });
+
+    telaCheiaBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await tabuleiro.requestFullscreen();
+          telaCheiaBtn.textContent = '🡼';
+        } else {
+          await document.exitFullscreen();
+          telaCheiaBtn.textContent = '⛶';
+        }
+      } catch (erro) {
+        alert('Não foi possível entrar em tela cheia.');
+        console.error(erro);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === tabuleiro) {
+        telaCheiaBtn.textContent = '🡼';
+      } else {
+        telaCheiaBtn.textContent = '⛶';
+      }
+    });
+
+    renderizarAba('assasino');
+  </script>
+</body>
+</html>
